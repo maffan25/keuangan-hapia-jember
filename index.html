@@ -40,7 +40,7 @@
 <dialog id="dTrx">
   <form id="fTrx" method="dialog">
     <h2 id="tTrx">Catat transaksi</h2>
-    <div class="seg"><label><input type="radio" name="jenis" value="masuk" checked><span>Pemasukan</span></label><label><input type="radio" name="jenis" value="keluar"><span>Pengeluaran</span></label></div>
+    <div class="seg"><label><input type="radio" name="jenis" value="masuk" checked><span>Pemasukan</span></label><label><input type="radio" name="jenis" value="keluar"><span>Pengeluaran</span></label><label><input type="radio" name="jenis" value="awal"><span>Saldo awal</span></label></div>
     <label class="f">Event<select name="event"></select></label>
     <div class="two">
       <label class="f">Kategori<select name="kat" required></select></label>
@@ -98,6 +98,7 @@
 <div id="cetak" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 <script src="langit.js"></script>
+<script src="validasi.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
