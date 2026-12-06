@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const KEY = 'hapia-kas-v2', KEY1 = 'hapia-kas-v1', KS = 'hapia-kas-set';
-const { IMG, tglOk, csvSel, bersih, MAKS } = window.KasValid;
+const { IMG, tglOk, csvSel, bersih, MAKS } = window.KasValid, SB = window.KasSB, Mig = window.KasMig;
 const KM = ['Iuran', 'Donasi', 'Sponsor', 'Penjualan', 'Lainnya'], KA = ['Saldo awal'];
 const KK = ['Konsumsi', 'Perlengkapan', 'Transportasi', 'Dokumentasi', 'Honor & hadiah', 'Sewa tempat', 'Lainnya'];
 const PAL = ['#f6cf4a', '#f2765f', '#b7a4ff', '#62b4ff', '#7fe3b0', '#e58bd0', '#c9f35c'];
@@ -164,7 +164,7 @@ const isiLst = () => { const a = filt(); $('#lst').innerHTML = a.length ? a.map(
 
 let lapB = bulanIni();
 const vLaporan = () => `<div class="head2"><h1>Laporan</h1><p class="sub">Rekap bulanan, ekspor data, cadangan, dan tampilan</p></div><div class="r2"><div class="card"><div class="card-h"><h2>Rekap bulanan</h2><input type="month" id="lb" value="${lapB}"></div><div id="rekap"></div></div>
-  <div class="card"><div class="card-h"><h2>Data &amp; tampilan</h2></div><p class="sub" style="margin-bottom:16px">Data tersimpan di peramban perangkat ini. Unduh cadangan secara berkala dan simpan di tempat aman.</p><div class="actions"><button class="btn soft sm" data-a="pengaturan">Ubah nama &amp; latar</button><button class="btn soft sm" data-a="csv">Unduh CSV</button><button class="btn soft sm" data-a="cetak">Cetak laporan bulan ini</button><button class="btn soft sm" data-a="cetak-all">Cetak semua periode</button><button class="btn soft sm" data-a="backup">Unduh cadangan</button><button class="btn soft sm" data-a="restore">Pulihkan cadangan</button><button class="btn red sm" data-a="reset">Hapus semua data</button></div></div></div>`;
+  <div class="card"><div class="card-h"><h2>Data &amp; tampilan</h2></div><p class="sub" style="margin-bottom:16px">Data tersimpan di peramban perangkat ini. Unduh cadangan secara berkala dan simpan di tempat aman.</p><div class="actions"><button class="btn soft sm" data-a="pengaturan">Ubah nama &amp; latar</button><button class="btn soft sm" data-a="csv">Unduh CSV</button><button class="btn soft sm" data-a="cetak">Cetak laporan bulan ini</button><button class="btn soft sm" data-a="cetak-all">Cetak semua periode</button><button class="btn soft sm" data-a="backup">Unduh cadangan</button><button class="btn soft sm" data-a="restore">Pulihkan cadangan</button><button class="btn red sm" data-a="reset">Hapus semua data</button></div></div></div><div class="card" id="srv" style="margin-top:16px"></div>`;
 const isiRekap = () => { const a = trxB(lapB), m = sum(a, 'masuk'), k = sum(a, 'keluar'); $('#rekap').innerHTML = a.length ? `<div class="two" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:18px"><div><span class="sub">Masuk</span><b class="num" style="display:block;color:var(--lime)">${rp(m)}</b></div><div><span class="sub">Keluar</span><b class="num" style="display:block;color:var(--coral)">${rp(k)}</b></div><div><span class="sub">Selisih</span><b class="num" style="display:block">${rp(m - k)}</b></div></div><h3>Pemasukan</h3>${hbar(byKat(a, 'masuk'), '#c9f35c')}<h3>Pengeluaran</h3>${hbar(byKat(a, 'keluar'), '#f2765f')}` : `<div class="empty"><b>Tidak ada data</b>Belum ada transaksi di ${blnP(lapB)}.</div>`; };
 
 /* Gerak: indikator menu, riak klik, hitung angka */
@@ -295,7 +295,7 @@ function render(quiet) {
   root.style.animation = 'none'; void root.offsetWidth; root.style.animation = '';
   geserInd(true); if (quiet !== true) hitung(root);
   if (r === 'transaksi') { $('#fj').value = F.j; $('#fe').value = F.e; isiLst(); }
-  if (r === 'laporan') isiRekap();
+  if (r === 'laporan') { isiRekap(); isiServer(); }
 }
 addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
 
@@ -388,6 +388,9 @@ $('#root').addEventListener('click', e => {
   else if (a === 'cetak-all') cetak(null);
   else if (a === 'backup') unduh('cadangan-kas-' + hariIni() + '.json', JSON.stringify({ v: 4, ...db, set: S }), 'application/json');
   else if (a === 'restore') $('#berkas').click();
+  else if (a === 'srv-masuk') $('#dLogin').showModal();
+  else if (a === 'srv-keluar') SB.signOut().then(isiServer);
+  else if (a === 'srv-migrasi') migrasi(b);
   else if (a === 'csv') {
     if (!db.trx.length) return toast('Belum ada data');
     const q = csvSel;
@@ -416,6 +419,36 @@ $('#berkas').onchange = async e => {
   toast(`Dipulihkan: ${r.db.events.length} event, ${r.db.trx.length} transaksi${g ? `, ${g} dilewati` : ''}`);
 };
 addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { const d = JSON.parse(e.newValue); if (d && Array.isArray(d.trx) && Array.isArray(d.events)) { db = d; render(true); toast('Data diperbarui dari tab lain'); } } catch { /* abaikan */ } });
+
+/* Server (Supabase): login dan migrasi data lokal */
+const sumberId = () => { let v = localStorage.getItem('hapia-kas-src'); if (!v) { v = crypto.randomUUID(); localStorage.setItem('hapia-kas-src', v); } return v; };
+async function isiServer() {
+  const el = $('#srv'); if (!el) return;
+  const h = '<div class="card-h"><h2>Server (Supabase)</h2></div>';
+  if (!SB.aktif) { el.innerHTML = h + '<p class="sub">Belum dikonfigurasi. Isi <b>config.js</b> dengan URL dan anon key proyek Supabase (lihat docs/DATABASE.md).</p>'; return; }
+  const u = SB.user();
+  if (!u) { el.innerHTML = h + '<p class="sub" style="margin-bottom:14px">Masuk untuk memindahkan data lokal ke database terpusat.</p><div class="actions"><button class="btn lime sm" data-a="srv-masuk">Masuk</button></div>'; return; }
+  let info = '';
+  try { const p = (await SB.select('profiles', 'id=eq.' + u.id + '&select=role_code,active'))[0]; info = !p ? ' (profil belum ada)' : p.active ? ' · peran: ' + esc(p.role_code) : ' · <b>akun belum diaktifkan admin</b>'; } catch (x) { info = ' · ' + esc(x.message); }
+  el.innerHTML = h + `<p class="sub" style="margin-bottom:14px">Masuk sebagai ${esc(u.email)}${info}</p><div class="actions"><button class="btn lime sm" data-a="srv-migrasi">Pindahkan data lokal ke server</button><button class="btn soft sm" data-a="srv-keluar">Keluar</button></div><div id="srvHasil" class="sub" style="margin-top:14px"></div>`;
+}
+$('#fLogin').onsubmit = async e => {
+  e.preventDefault(); const f = e.target, b = f.querySelector('.lime'); b.disabled = true;
+  try { await SB.signIn(f.email.value.trim(), f.pw.value); f.pw.value = ''; $('#dLogin').close(); toast('Berhasil masuk'); isiServer(); }
+  catch (x) { toast('Gagal masuk: ' + x.message); } finally { b.disabled = false; }
+};
+async function migrasi(btn) {
+  const out = $('#srvHasil'), p = Mig.siapkan(db, sumberId());
+  if (!p.trx.length && !p.events.length) return toast('Tidak ada data lokal untuk dipindahkan');
+  if (!confirm(`Pindahkan ${p.events.length} event dan ${p.trx.length} transaksi ke server?${p.gagal.length ? ` ${p.gagal.length} data tidak valid akan dilewati.` : ''}\nCadangan akan diunduh dulu. Data lokal tidak dihapus.`)) return;
+  unduh('cadangan-sebelum-migrasi-' + hariIni() + '.json', JSON.stringify({ v: 4, ...db, set: S }), 'application/json');
+  btn.disabled = true; out.textContent = 'Memindahkan data…';
+  try {
+    const r = await Mig.jalankan(SB, p, await Mig.kasUmum(SB)), v = await Mig.verifikasi(SB, p);
+    out.innerHTML = `<b>${v.ok ? 'Migrasi berhasil dan terverifikasi' : 'Selesai, tetapi verifikasi tidak cocok'}</b><br>Event: ${r.events_imported} dipindahkan, ${r.events_skipped} sudah ada<br>Transaksi: ${r.trx_imported} dipindahkan, ${r.trx_skipped} sudah ada<br>Tidak valid (dilewati): ${r.failed_validation}<br>Di server: ${v.serverEv} event, ${v.serverTrx} transaksi dari perangkat ini<br>Data lokal tetap utuh.`;
+  } catch (x) { out.textContent = 'Gagal: ' + x.message + '. Tidak ada data di server yang berubah; data lokal utuh.'; }
+  finally { btn.disabled = false; }
+}
 terapkan();
 render();
 })();

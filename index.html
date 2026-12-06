@@ -92,13 +92,24 @@
     <div class="act"><button type="button" class="btn soft" id="resetSet">Kembalikan bawaan</button><button class="btn lime">Selesai</button></div>
   </form>
 </dialog>
+<dialog id="dLogin">
+  <form id="fLogin" method="dialog">
+    <h2>Masuk ke server</h2>
+    <label class="f">Email<input type="email" name="email" required autocomplete="username"></label>
+    <label class="f">Kata sandi<input type="password" name="pw" required autocomplete="current-password"></label>
+    <div class="act"><button type="button" class="btn soft" data-close>Batal</button><button class="btn lime">Masuk</button></div>
+  </form>
+</dialog>
 <input type="file" id="fLogo" accept="image/*" hidden>
 <input type="file" id="fFoto" accept="image/*" hidden>
 <input type="file" id="berkas" accept="application/json" hidden>
 <div id="cetak" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 <script src="langit.js"></script>
+<script src="config.js"></script>
 <script src="validasi.js"></script>
+<script src="supa.js"></script>
+<script src="migrasi.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
