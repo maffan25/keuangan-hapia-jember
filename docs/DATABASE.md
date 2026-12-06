@@ -28,3 +28,11 @@ profiles, roles, organization_settings, accounts (multi-kas), events, financial_
 - Prosedur koreksi periode tertutup (belum ada `reopen_period`).
 - Daftar kas awal (saat ini hanya "Kas umum").
 - Kebijakan penghapusan file bukti (saat ini tidak ada yang bisa menghapus).
+
+## Menghubungkan aplikasi dan memindahkan data lama
+1. Jalankan kedua file di `supabase/migrations/` (urut nama file).
+2. Isi `config.js` dengan URL proyek dan anon key (bukan service_role).
+3. Buka Laporan > Server (Supabase) > Masuk. Pastikan akun sudah diaktifkan admin dengan peran admin atau bendahara.
+4. Tekan "Pindahkan data lokal ke server". Cadangan JSON terunduh otomatis; semua data masuk dalam satu transaksi database (gagal = tidak ada yang berubah); menjalankan ulang tidak menggandakan data; data lokal tidak dihapus.
+5. Periksa laporan hasil (dipindahkan / sudah ada / tidak valid / jumlah di server) sebelum membersihkan data lokal.
+Catatan: data lama masuk ke "Kas umum" dan berstatus disetujui. Lakukan migrasi sebelum menutup periode.
